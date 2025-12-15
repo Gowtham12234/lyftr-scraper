@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Lyftr Scraper</title>
+    <link rel="stylesheet" href="/static/style.css">
+<style>
+        /* Global Reset and Typography */
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #f4f7f9; /* Light background */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        /* Main Container/Card */
+        .container {
+            width: 100%;
+            max-width: 800px;
+            background-color: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.1);
+            padding: 30px;
+            box-sizing: border-box;
+        }
+
+        /* Header Styling */
+        h2 {
+            font-size: 28px;
+            font-weight: 700;
+            color: #1e293b; /* Dark text */
+            text-align: center;
+            margin-bottom: 25px;
+        }
+
+        /* Input Group Layout */
+        .input-group {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        /* Input Field Styling */
+        #url {
+            flex-grow: 1;
+            padding: 12px 15px;
+            border: 1px solid #cbd5e1; /* Light border */
+            border-radius: 8px;
+            font-size: 16px;
+            box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        #url:focus {
+            border-color: #3b82f6; /* Blue focus ring */
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.3);
+            outline: none;
+        }
+
+        /* Button Styling */
+        #scrape-button {
+            padding: 12px 25px;
+            background-color: #3b82f6; /* Primary blue */
+            color: white;
+            font-weight: 600;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: background-color 0.2s, box-shadow 0.2s;
+            white-space: nowrap;
+        }
+
+        #scrape-button:hover:not(:disabled) {
+            background-color: #2563eb; /* Darker blue on hover */
+            box-shadow: 0 4px 10px rgba(59, 130, 246, 0.4);
+        }
+        
+        #scrape-button:focus {
+             outline: none;
+             box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.5);
+        }
+
+        #scrape-button:disabled {
+            background-color: #93c5fd; /* Light blue when disabled */
+            cursor: not-allowed;
+        }
+
+        /* Output Code Block Styling */
+        #output {
+            background-color: #1e293b; /* Dark terminal background */
+            color: #34d399; /* Green text for code */
+            padding: 20px;
+            border-radius: 8px;
+            overflow: auto; /* Scrollable if content is too large */
+            max-height: 400px;
+            font-family: 'Courier New', monospace;
+            font-size: 14px;
+            line-height: 1.4;
+            white-space: pre-wrap; /* Ensures text wraps but preserves formatting */
+        }
+        
+        /* Status Message Styling */
+        #status-message {
+            text-align: center;
+            margin-top: 15px;
+            font-size: 14px;
+            color: #64748b;
+        }
+        
+        .text-red-500 {
+            color: #ef4444; /* Red for errors */
+        }
+
+        /* Responsive Design for Mobile */
+        @media (max-width: 650px) {
+            .input-group {
+                flex-direction: column;
+                gap: 10px;
+            }
+
+            .container {
+                padding: 20px;
+                margin: 0;
+            }
+
+            h2 {
+                font-size: 24px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="container">
+        <h2>Universal Website Scraper</h2>
+
+        <div class="input-group">
+            <input id="url" type="url" placeholder="Enter URL (e.g., https://example.com)" />
+            <button onclick="scrape()" id="scrape-button">Scrape</button>
+        </div>
+
+        <pre id="output">Enter a URL and click Scrape to see the JSON output here.</pre>
+
+        <div id="status-message"></div>
+    </div>
+
+<script>
+    /**
+     * Executes the scraping operation by posting the URL to the /scrape endpoint.
+     * Includes error handling and state management for a better user experience.
+     */
+    async function scrape() {
+        const urlInput = document.getElementById("url");
+        const outputElement = document.getElementById("output");
+        const button = document.getElementById("scrape-button");
+        const statusMessage = document.getElementById("status-message");
+
+        const url = urlInput.value.trim();
+
+        if (!url) {
+            outputElement.innerText = "Error: Please enter a valid URL.";
+            statusMessage.innerText = "";
+            return;
+        }
+
+        // 1. Set Loading State
+        button.disabled = true;
+        button.innerText = "Loading...";
+        outputElement.innerText = "Loading data from the remote endpoint...";
+        statusMessage.innerText = "";
+        
+        try {
+            // 2. Fetch Data
+            const res = await fetch("/scrape", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({url})
+            });
+
+            // 3. Handle Response
+            const contentType = res.headers.get("content-type");
+            
+            if (!res.ok) {
+                // Try to read the error text from the response body
+                let errorText = await res.text();
+                throw new Error(`HTTP Error ${res.status}: ${errorText || 'Server responded with an unknown error.'}`);
+            }
+
+            // 4. Parse JSON
+            if (contentType && contentType.includes("application/json")) {
+                const data = await res.json();
+                outputElement.innerText = JSON.stringify(data, null, 2);
+                statusMessage.innerText = "Scrape successful!";
+            } else {
+                // If the server doesn't return JSON, show the raw text response
+                const textData = await res.text();
+                outputElement.innerText = textData;
+                statusMessage.innerText = "Scrape completed. Non-JSON response received.";
+            }
+
+        } catch (error) {
+            // 5. Handle Errors
+            console.error("Scraping failed:", error);
+            outputElement.innerText = `Error: Failed to fetch or process data.\nDetails: ${error.message}`;
+            statusMessage.innerText = "Operation failed. Check the browser console for details.";
+            statusMessage.classList.add("text-red-500"); // Add error color class
+        } finally {
+            // 6. Reset State
+            button.disabled = false;
+            button.innerText = "Scrape";
+            // Remove error color if it was an error, or keep the success color
+            if (statusMessage.innerText !== "Operation failed. Check the browser console for details.") {
+                statusMessage.classList.remove("text-red-500");
+            }
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+# Python
+__pycache__/
+*.pyc
+
+# Virtual environment
+venv/
+.env/
+
+# Playwright
+.playwright/
+
+# OS
+.DS_Store
+Thumbs.db
